@@ -34,13 +34,17 @@ export const hasCodeInUrl = (location: Location): boolean => {
   const searchParams = new URLSearchParams(location.search);
   const hashParams = new URLSearchParams(location.hash.replace('#', '?'));
 
+  // An OIDC error response carries `error` plus the `state` we sent, so it must
+  // reach signinCallback too; otherwise autoSignIn redirects again in a loop.
   return (
     searchParams.has('code') ||
     searchParams.has('id_token') ||
     searchParams.has('session_state') ||
+    (searchParams.has('error') && searchParams.has('state')) ||
     hashParams.has('code') ||
     hashParams.has('id_token') ||
-    hashParams.has('session_state')
+    hashParams.has('session_state') ||
+    (hashParams.has('error') && hashParams.has('state'))
   );
 };
 /**
