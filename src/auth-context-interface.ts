@@ -146,6 +146,8 @@ export interface AuthProviderProps {
 
   /**
    * On sign in error. Can be a async function.
+   * Also called when the provider redirects back with an
+   * [Authentication Error Response](https://openid.net/specs/openid-connect-core-1_0.html#AuthError).
    */
   onSignInError?: (error: Error) => void;
 }

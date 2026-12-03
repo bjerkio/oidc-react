@@ -297,6 +297,80 @@ describe('AuthContext', () => {
     await waitFor(() => expect(userManager.signinCallback).toHaveBeenCalled());
   });
 
+  it('should pass an authentication error response in query params to onSignInError', async () => {
+    const error = new Error('access_denied');
+    const userManager = {
+      getUser: vi.fn(),
+      signinCallback: vi.fn().mockRejectedValue(error),
+      signinRedirect: vi.fn(),
+      events,
+    } as any;
+
+    const location = {
+      search: '?error=access_denied&error_description=denied&state=abc',
+      hash: '',
+    };
+
+    const onSignInError = vi.fn();
+    render(
+      <AuthProvider
+        onSignInError={onSignInError}
+        userManager={userManager}
+        location={location}
+      />,
+    );
+    await waitFor(() => expect(onSignInError).toHaveBeenCalledWith(error));
+    expect(userManager.signinCallback).toHaveBeenCalled();
+    expect(userManager.signinRedirect).not.toHaveBeenCalled();
+  });
+
+  it('should pass an authentication error response in hash params to onSignInError', async () => {
+    const error = new Error('login_required');
+    const userManager = {
+      getUser: vi.fn(),
+      signinCallback: vi.fn().mockRejectedValue(error),
+      signinRedirect: vi.fn(),
+      events,
+    } as any;
+
+    const location = {
+      search: '',
+      hash: '#error=login_required&state=abc',
+    };
+
+    const onSignInError = vi.fn();
+    render(
+      <AuthProvider
+        onSignInError={onSignInError}
+        userManager={userManager}
+        location={location}
+      />,
+    );
+    await waitFor(() => expect(onSignInError).toHaveBeenCalledWith(error));
+    expect(userManager.signinCallback).toHaveBeenCalled();
+    expect(userManager.signinRedirect).not.toHaveBeenCalled();
+  });
+
+  it('should still redirect when an error param without state is in the url', async () => {
+    const userManager = {
+      getUser: vi.fn(),
+      signinCallback: vi.fn(),
+      signinRedirect: vi.fn(),
+      events,
+    } as any;
+
+    const location = {
+      search: '?error=not-from-the-provider',
+      hash: '',
+    };
+
+    await act(async () => {
+      render(<AuthProvider userManager={userManager} location={location} />);
+    });
+    expect(userManager.signinRedirect).toHaveBeenCalled();
+    expect(userManager.signinCallback).not.toHaveBeenCalled();
+  });
+
   it('should logout the user', async () => {
     const userManager = {
       getUser: async () => ({
